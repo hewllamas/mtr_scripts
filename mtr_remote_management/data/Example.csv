@@ -1,0 +1,5 @@
+"Client","SiteName","Room","Description","Location","Model","IP","Hostname","MAC","Notes","Firmware","Repo","Serial","SwitchPort","MAC_B","IP_B","PatchPort","VLAN","IPID"
+"EX","Example Site","Boardroom","MTR compute","AV rack","","192.168.1.40","EX-MTR1","","Example row - replace this file with your own site","","","","","","","","",""
+"EX","Example Site","Boardroom","Q-SYS Core","AV rack","Core 110f","192.168.1.10","EX-CORE1","","","","","","","","","","",""
+"EX","Example Site","Boardroom","Display","Front wall","","192.168.1.30","","","","","","","","","","","",""
+"EX","Example Site","Training Room","Projector","Ceiling","","192.168.1.31","","","","","","","","","","","",""

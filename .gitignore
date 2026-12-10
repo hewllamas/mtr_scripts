@@ -8,3 +8,13 @@ mtr_setup_portable/logs/
 mtr_setup_network/network-settings.psd1
 mtr_setup_network/logs/
 *.log
+
+# Remote management tool: site data, sign-ins and local state
+mtr_remote_management/data/*.csv
+!mtr_remote_management/data/Example.csv
+mtr_remote_management/data/last-export-folder.txt
+mtr_remote_management/data/lifx-custom-colours.txt
+mtr_remote_management/data/mhi-aircon-temps.txt
+mtr_remote_management/remote-settings.psd1
+mtr_remote_management/logs/
+mtr_diag/logs/
