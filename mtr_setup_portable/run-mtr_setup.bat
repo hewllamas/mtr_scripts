@@ -16,27 +16,68 @@ title MTR Windows standardisation
 ::  console lines in the .ps1 (e.g. the MSI ProductCode lookup). Off by
 ::  default - these are noisy and only meant for chasing a specific bug.
 ::
-::  Optional: add -noprompt to skip the software tick-box window and install
-::  the default selection (Splashtop Streamer, and on Yealink MTRs Extron
-::  Control and Logitech Sync, are left out - see the readme).
+::  Optional: add -noprompt to skip the prompts and install the default
+::  selection (what the client and vendor templates in .\config leave
+::  unticked is left out - see the readme).
+::
+::  Optional: add -site NAME to force a client template (a file in
+::  .\config\clients). Not normally needed: Generic is the default, and it is
+::  also picked in the setup prompt.
 :: ---------------------------------------------------------------------------
 
 set "PS1=mtr-windows-settings.ps1"
 set "HERE=%~dp0"
 set "SELF=%~f0"
+set "ELEVATED="
 set "DEBUGARG="
 set "NOPROMPTARG="
+set "SITEARG="
 
-for %%A in (%*) do (
-    if /i "%%~A"=="-debug"    set "DEBUGARG=-debug"
-    if /i "%%~A"=="-noprompt" set "NOPROMPTARG=-noprompt"
+:parse
+if "%~1"=="" goto :parsed
+if /i "%~1"=="/elevated" set "ELEVATED=1"
+if /i "%~1"=="-debug"    set "DEBUGARG=-debug"
+if /i "%~1"=="-noprompt" set "NOPROMPTARG=-noprompt"
+if /i "%~1"=="-site"     set "SITEARG=%~2"
+shift
+goto :parse
+:parsed
+
+:: A wrong site name would stop the script before it did anything, and the
+:: log-off below would still run - so check it here.
+:: A client template is a file in config\clients. Its name has only letters,
+:: digits, - and _: anything left after those are taken out is not allowed.
+set "SITEBAD="
+if defined SITEARG for /f "delims=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" %%C in ("%SITEARG%") do set "SITEBAD=1"
+if defined SITEBAD (
+    echo ERROR: -site "%SITEARG%" is not a template name. Use only letters, digits, - and _.
+    echo.
+    pause
+    exit /b 1
+)
+if defined SITEARG if not exist "%HERE%config\clients\%SITEARG%.psd1" (
+    echo ERROR: -site "%SITEARG%" has no template. The templates are:
+    dir /b "%HERE%config\clients\*.psd1"
+    echo.
+    pause
+    exit /b 1
 )
 
-if /i "%~1"=="/elevated" goto :run
+set "FWD=%DEBUGARG% %NOPROMPTARG%"
+if defined SITEARG set "FWD=%FWD% -site %SITEARG%"
+
+if defined ELEVATED goto :run
 
 if not exist "%HERE%%PS1%" (
     echo ERROR: %PS1% not found next to this batch file.
     echo Run it from the mtr_setup_portable folder, not on its own.
+    echo.
+    pause
+    exit /b 1
+)
+if not exist "%HERE%config\clients\Generic.psd1" (
+    echo ERROR: config\clients\Generic.psd1 not found next to this batch file.
+    echo Copy the whole mtr_setup_portable folder, config folder included.
     echo.
     pause
     exit /b 1
@@ -46,12 +87,12 @@ if not exist "%HERE%%PS1%" (
 :: --- elevate, then re-launch this same file ---------------------------------
 net session >nul 2>&1
 if %errorlevel% equ 0 (
-    call "%SELF%" /elevated %DEBUGARG% %NOPROMPTARG%
+    call "%SELF%" /elevated %FWD%
     exit /b
 )
 
 echo Requesting administrator rights...
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%SELF%' -ArgumentList '/elevated %DEBUGARG% %NOPROMPTARG%' -WorkingDirectory '%HERE%' -Verb RunAs"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath $env:SELF -ArgumentList ('/elevated ' + $env:FWD) -WorkingDirectory $env:HERE -Verb RunAs"
 exit /b
 
 
@@ -61,22 +102,32 @@ cd /d "%HERE%"
 set "PSFLAGS="
 if defined DEBUGARG set "PSFLAGS=%PSFLAGS% -Debug"
 if defined NOPROMPTARG set "PSFLAGS=%PSFLAGS% -NoPrompt"
+if defined SITEARG set "PSFLAGS=%PSFLAGS% -Site %SITEARG%"
 if defined DEBUGARG echo [DEBUG MODE ENABLED]
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%HERE%%PS1%"%PSFLAGS%
 set "PSEXIT=%errorlevel%"
 
-:: Cancel in the setup prompt exits 2 before anything is changed - no log-off, no restart.
+:: Cancel in the setup prompt, or a CONFIG ERROR, exits 2 before anything is
+:: changed - no log-off, no restart.
 if "%PSEXIT%"=="2" (
     echo.
-    echo Cancelled - nothing was changed.
+    echo Stopped before any change: Cancel, or a CONFIG ERROR shown above.
     pause
     exit /b
+)
+:: Any other code but 0 and 3010 means the script stopped part way (an error
+:: PowerShell could not carry on from). Stay on screen so it can be read.
+if not "%PSEXIT%"=="0" if not "%PSEXIT%"=="3010" (
+    echo.
+    echo The script stopped with exit code %PSEXIT%. No log-off. Read the output above.
+    pause
+    exit /b %PSEXIT%
 )
 echo.
 echo ---------------------------------------------------------------------
 echo Finished on %COMPUTERNAME% as %USERNAME%.
 echo Explorer has been restarted - check Start and Taskbar look right.
-echo Report saved to %HERE%logs
+echo Report saved to "%HERE%logs"
 echo.
 
 :: The script exits 3010 (Windows' "restart required") when a restart is

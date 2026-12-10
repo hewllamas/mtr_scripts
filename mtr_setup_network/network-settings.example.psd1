@@ -3,7 +3,8 @@
 # lines below can override the share layout. Parameters passed on the command line win.
 @{
     ShareHost = 'fileserver'    # file server holding the installers and receiving reports
-    ShareUser = 'setupuser'     # local account on that server (used as fileserver\setupuser)
+    ShareUser = 'setupuser'     # local account on that server (used as ShareMachine\setupuser)
+    # ShareMachine = 'fileserver' # the server's computer name, when the MTR reaches it by IP (default: ShareHost)
     SharePass = 'change-me'     # its password
     VncPassword = ''            # TightVNC password for a fresh install (8 characters count); without it a fresh TightVNC install is reported FAILED
 
